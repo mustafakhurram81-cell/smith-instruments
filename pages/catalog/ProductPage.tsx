@@ -267,7 +267,9 @@ export const ProductPage: React.FC = () => {
   const cataloguePage = (shownVariant ?? variants[0])?.page ?? variants.find(v => v.page)?.page ?? null;
   const catalogueLink = catalogue ? `/catalogues?catalogue=${family.code.slice(0, 2)}${cataloguePage ? `&page=${cataloguePage}` : ''}` : null;
   // The link opens the PDF's own page (the cover is its page 1); the page shows the number printed on it, one less.
-  const printedPage = cataloguePage && cataloguePage > 1 ? String(cataloguePage - 1).padStart(2, '0') : null;
+  // Smith Dental's family code is the page the code is printed on (SD-158 is page 158).
+  const printedPage = family.code.startsWith('SD-') ? family.code.slice(3)
+    : cataloguePage && cataloguePage > 1 ? String(cataloguePage - 1).padStart(2, '0') : null;
   const related = catalog.families.filter(f => f.code !== family.code && f.type === family.type && f.subtype === family.subtype).slice(0, 5);
   const hasRange = family.sizeMin !== null && family.sizeMax !== null && family.sizeMax > family.sizeMin;
   const material = family.features.includes('titanium') ? 'Titanium or stainless steel (by model)'

@@ -80,7 +80,12 @@ export function useCatalog(enabled = true) {
 
 // ── Helpers ──
 
-export const familyCodeOf = (sku: string) => sku.match(/^\d+-\d+/)?.[0] ?? null;
+// A code's family: NN-NNN in the surgical catalogue; SD-<catalogue page> (two digits at least) for Smith Dental.
+export const familyCodeOf = (sku: string) => {
+  const dental = sku.match(/^SD-(\d+)/);
+  if (dental) return `SD-${String(Number(dental[1])).padStart(2, '0')}`;
+  return sku.match(/^\d+-\d+/)?.[0] ?? null;
+};
 
 export const cm = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} cm`;
 
@@ -166,7 +171,7 @@ const variantLabel = (name: string, familyName: string) =>
 async function loadVariants(family: Family): Promise<Variant[]> {
   const rows = await loadCatalogRows(family.codes);
   return rows
-    .filter(r => family.codes.some(c => r.sku.startsWith(`${c}-`)))
+    .filter(r => family.codes.includes(familyCodeOf(r.sku) ?? ''))
     .map(r => ({ sku: r.sku, label: variantLabel(r.name, family.name), sizeCm: r.sizeCm, image: r.image, page: r.page }));
 }
 

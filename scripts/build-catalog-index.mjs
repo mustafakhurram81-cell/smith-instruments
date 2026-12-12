@@ -113,10 +113,19 @@ function sharedName(names) {
   return (out.length ? out.join(', ') : names[0].split(/,\s*/)[0]).trim();
 }
 
+// A code's family: NN-NNN in the surgical catalogue; SD-<catalogue page> (two digits at least) for Smith Dental.
+const familyOf = sku => {
+  const dental = sku.match(/^SD-(\d+)/);
+  return dental ? `SD-${String(Number(dental[1])).padStart(2, '0')}` : sku.slice(0, 6);
+};
+// Smith Dental codes link to the PDF page their printed page is on (dividers make the two differ).
+const DENTAL_PDF_PAGES = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'catalog', 'dental-pages.json'), 'utf8'));
+const cataloguePage = sku => CATALOGUE_PAGES[sku] ?? (sku.startsWith('SD-') ? DENTAL_PDF_PAGES[familyOf(sku).slice(3).replace(/^0/, '')] : null) ?? null;
+
 const groups = new Map();
 const unplaced = new Map();
 for (const it of items) {
-  const fam = it.sku.slice(0, 6);
+  const fam = familyOf(it.sku);
   if (!it.page_code) { if (!unplaced.has(fam)) unplaced.set(fam, []); unplaced.get(fam).push(it); }
   const code = it.page_code ?? fam;
   if (!groups.has(code)) groups.set(code, { codes: [], items: [] });
@@ -159,7 +168,7 @@ const firstFew = set => (set?.size ? [...set].sort().slice(0, 12) : undefined);
 // What is in each set: [code, name, quantity, on the website] by the set's code.
 const sets = {};
 for (const r of setRows) (sets[r.set_sku] ??= []).push([r.sku, r.name, Number(r.quantity), r.on_website]);
-const setPages = new Set(Object.keys(sets).map(sku => pageOfFamily.get(sku.slice(0, 6))).filter(Boolean));
+const setPages = new Set(Object.keys(sets).map(sku => pageOfFamily.get(familyOf(sku))).filter(Boolean));
 
 const index = [];
 for (const [code, { codes, items: rows }] of groups) {
@@ -209,7 +218,7 @@ const byPrefix = new Map();
 for (const it of items) {
   const prefix = it.sku.slice(0, 2);
   if (!byPrefix.has(prefix)) byPrefix.set(prefix, []);
-  byPrefix.get(prefix).push([it.sku, it.name, shortImg(it.image_url) ?? null, Number(it.size_cm) > 0 ? Number(it.size_cm) : null, CATALOGUE_PAGES[it.sku] ?? null]);
+  byPrefix.get(prefix).push([it.sku, it.name, shortImg(it.image_url) ?? null, Number(it.size_cm) > 0 ? Number(it.size_cm) : null, cataloguePage(it.sku)]);
 }
 for (const [prefix, rows] of byPrefix) fs.writeFileSync(path.join(variantsDir, `${prefix}.json`), JSON.stringify(rows));
 
