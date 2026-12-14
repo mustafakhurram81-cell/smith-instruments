@@ -128,7 +128,8 @@ export function searchFamilies(catalog: Catalog, query: string, limit = 20) {
   for (const f of catalog.families) {
     const name = f.name.toLowerCase();
     let score = 0;
-    if (f.codes.some(c => c.startsWith(q) || q.startsWith(c + '-'))) score = 100;
+    // Codes may contain letters (SD-161); the query is lowercased, so compare lowercase.
+    if (f.codes.some(c => { const lc = c.toLowerCase(); return lc.startsWith(q) || q.startsWith(lc + '-'); })) score = 100;
     else if (words.every(w => name.includes(w))) score = name.startsWith(q) ? 60 : 40;
     if (score) scored.push({ f, score });
   }
