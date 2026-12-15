@@ -205,7 +205,8 @@ export const ProductPage: React.FC = () => {
   const { sku = '' } = useParams();
   const { data: catalog, isLoading } = useCatalog();
   const param = decodeURIComponent(sku).trim().toUpperCase();
-  const code = /^\d+-\d+$/.test(param) ? param : familyCodeOf(param);
+  // A family code itself (11-604, or a letter family such as K9), else the family of the code in the address.
+  const code = /^\d+-\d+$/.test(param) || catalog?.byCode.has(param) ? param : familyCodeOf(param);
   const family = code ? catalog?.byCode.get(code) : undefined;
   const { data: variants = [], isLoading: variantsLoading } = useVariants(family);
   const { data: setContents } = useSetContents(family);

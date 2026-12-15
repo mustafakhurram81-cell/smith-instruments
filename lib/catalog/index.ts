@@ -84,7 +84,8 @@ export function useCatalog(enabled = true) {
 export const familyCodeOf = (sku: string) => {
   const dental = sku.match(/^SD-(\d+)/);
   if (dental) return `SD-${String(Number(dental[1])).padStart(2, '0')}`;
-  return sku.match(/^\d+-\d+/)?.[0] ?? null;
+  // A letter-prefixed code outside the printed catalogues (K9-2300) belongs to its prefix (K9).
+  return sku.match(/^\d+-\d+/)?.[0] ?? sku.match(/^([A-Z][A-Z0-9]{1,3})-/)?.[1] ?? null;
 };
 
 export const cm = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} cm`;

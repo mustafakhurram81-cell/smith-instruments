@@ -113,10 +113,13 @@ function sharedName(names) {
   return (out.length ? out.join(', ') : names[0].split(/,\s*/)[0]).trim();
 }
 
-// A code's family: NN-NNN in the surgical catalogue; SD-<catalogue page> (two digits at least) for Smith Dental.
+// A code's family: NN-NNN in the surgical catalogue; SD-<catalogue page> (two digits at least) for Smith Dental;
+// the letter prefix (K9) for the few products outside the catalogues.
 const familyOf = sku => {
   const dental = sku.match(/^SD-(\d+)/);
-  return dental ? `SD-${String(Number(dental[1])).padStart(2, '0')}` : sku.slice(0, 6);
+  if (dental) return `SD-${String(Number(dental[1])).padStart(2, '0')}`;
+  // A letter-prefixed code outside the printed catalogues (K9-2300): its prefix, placed on a page in the ERP.
+  return /^\d{2}-\d{3}-/.test(sku) ? sku.slice(0, 6) : sku.split('-')[0];
 };
 // Smith Dental codes link to the PDF page their printed page is on (dividers make the two differ).
 const DENTAL_PDF_PAGES = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'catalog', 'dental-pages.json'), 'utf8'));
