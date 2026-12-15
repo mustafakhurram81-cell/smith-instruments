@@ -74,6 +74,38 @@ export const CatalogIndex: React.FC = () => {
   const types = Object.keys(catalog.labels.types)
     .filter(t => c.byType[t])
     .sort((a, b) => (a === 'other' ? 1 : b === 'other' ? -1 : c.byType[b] - c.byType[a]));
+  // Smith Dental is a range of its own, listed in its catalogue's order after the surgical types.
+  const dentalTypes = Object.keys(catalog.labels.types).filter(t => t.startsWith('dental-') && c.byType[t]);
+  const surgicalTypes = types.filter(t => !t.startsWith('dental-'));
+  const dentalCount = dentalTypes.reduce((n, t) => n + c.byType[t], 0);
+  const typeCard = (t: string) => {
+    const cover = coverFor(catalog, t);
+    const subs = subtypesOf(catalog, t).slice(0, 4);
+    return (
+      <div key={t} className="bg-white border border-stone-200 rounded-lg p-5 flex gap-5 hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.1)] transition-shadow">
+        <Link to={typePath(t)} className="w-24 h-24 shrink-0 bg-stone-50 rounded-md p-2 flex items-center justify-center" aria-hidden="true" tabIndex={-1}>
+          {cover ? <img src={cover} alt="" loading="lazy" className="w-full h-full object-contain mix-blend-multiply" /> : <Package className="text-stone-300" />}
+        </Link>
+        <div className="min-w-0 flex-1">
+          <Link to={typePath(t)} className="font-heading text-lg text-brand-charcoal hover:text-brand-orange transition-colors leading-snug block">
+            {catalog.labels.types[t]}
+          </Link>
+          <p className="font-mono text-[11px] text-stone-500 mt-0.5">{c.byType[t]} instruments</p>
+          {subs.length > 1 && (
+            <ul className="mt-3 space-y-1">
+              {subs.map(s => (
+                <li key={s.slug}>
+                  <Link to={typePath(t, s.slug)} className="text-[13px] leading-snug text-stone-600 hover:text-brand-orange flex justify-between gap-3">
+                    <span>{s.label}</span><span className="font-mono text-[11px] text-stone-400">{s.items.length}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    );
+  };
   const specialties = Object.keys(catalog.labels.specialties).filter(s => c.bySpecialty[s]).sort((a, b) => c.bySpecialty[b] - c.bySpecialty[a]);
   const tab = (active: boolean) => `flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-md transition-all ${active ? 'bg-white text-brand-charcoal shadow-sm' : 'text-stone-500 hover:text-stone-700'}`;
 
@@ -110,36 +142,18 @@ export const CatalogIndex: React.FC = () => {
       <Section className="!py-12">
         <div className="container mx-auto px-6">
           {mode === 'type' ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {types.map(t => {
-                const cover = coverFor(catalog, t);
-                const subs = subtypesOf(catalog, t).slice(0, 4);
-                return (
-                  <div key={t} className="bg-white border border-stone-200 rounded-lg p-5 flex gap-5 hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.1)] transition-shadow">
-                    <Link to={typePath(t)} className="w-24 h-24 shrink-0 bg-stone-50 rounded-md p-2 flex items-center justify-center" aria-hidden="true" tabIndex={-1}>
-                      {cover ? <img src={cover} alt="" loading="lazy" className="w-full h-full object-contain mix-blend-multiply" /> : <Package className="text-stone-300" />}
-                    </Link>
-                    <div className="min-w-0 flex-1">
-                      <Link to={typePath(t)} className="font-heading text-lg text-brand-charcoal hover:text-brand-orange transition-colors leading-snug block">
-                        {catalog.labels.types[t]}
-                      </Link>
-                      <p className="font-mono text-[11px] text-stone-500 mt-0.5">{c.byType[t]} instruments</p>
-                      {subs.length > 1 && (
-                        <ul className="mt-3 space-y-1">
-                          {subs.map(s => (
-                            <li key={s.slug}>
-                              <Link to={typePath(t, s.slug)} className="text-[13px] leading-snug text-stone-600 hover:text-brand-orange flex justify-between gap-3">
-                                <span>{s.label}</span><span className="font-mono text-[11px] text-stone-400">{s.items.length}</span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
+            <>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{surgicalTypes.map(typeCard)}</div>
+              {dentalTypes.length > 0 && (
+                <section aria-labelledby="dental-heading" className="mt-16">
+                  <div className="flex items-baseline justify-between gap-4 border-b border-brand-charcoal pb-3 mb-6">
+                    <h2 id="dental-heading" className="font-heading text-2xl text-brand-charcoal">Smith Dental</h2>
+                    <span className="font-mono text-xs text-stone-500">{dentalCount.toLocaleString()} dental instruments</span>
                   </div>
-                );
-              })}
-            </div>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{dentalTypes.map(typeCard)}</div>
+                </section>
+              )}
+            </>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 border-t border-brand-charcoal">
               {specialties.map(s => (

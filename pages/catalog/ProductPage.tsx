@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { BookOpen, Loader2, MessageCircle, Minus, Package, Plus } from 'lucide-react';
 import { SEO } from '../../components/SEO';
 import { useCart } from '../../components/CartProvider';
@@ -232,6 +232,9 @@ export const ProductPage: React.FC = () => {
   }, [highlight, variants.length]);
 
   if (isLoading) return <CatalogLoading />;
+  // Addresses from before dental products had pages of their own: SD-96 (a catalogue page) and K9 open the first product.
+  const moved = !family && catalog?.families.find(f => f.code.startsWith(`${param}-`));
+  if (moved) return <Navigate to={`/product/${moved.code}`} replace />;
   if (!catalog || !family) {
     return (
       <div className="min-h-[70vh] pt-32 pb-20 container mx-auto px-6 text-center">
@@ -268,8 +271,8 @@ export const ProductPage: React.FC = () => {
   const cataloguePage = (shownVariant ?? variants[0])?.page ?? variants.find(v => v.page)?.page ?? null;
   const catalogueLink = catalogue ? `/catalogues?catalogue=${family.code.slice(0, 2)}${cataloguePage ? `&page=${cataloguePage}` : ''}` : null;
   // The link opens the PDF's own page (the cover is its page 1); the page shows the number printed on it, one less.
-  // Smith Dental's family code is the page the code is printed on (SD-158 is page 158).
-  const printedPage = family.code.startsWith('SD-') ? family.code.slice(3)
+  // A Smith Dental code starts with the page it is printed on (SD-158-001 is on page 158).
+  const printedPage = family.code.startsWith('SD-') ? String(Number(family.code.split('-')[1])).padStart(2, '0')
     : cataloguePage && cataloguePage > 1 ? String(cataloguePage - 1).padStart(2, '0') : null;
   const related = catalog.families.filter(f => f.code !== family.code && f.type === family.type && f.subtype === family.subtype).slice(0, 5);
   const hasRange = family.sizeMin !== null && family.sizeMax !== null && family.sizeMax > family.sizeMin;
@@ -331,7 +334,7 @@ export const ProductPage: React.FC = () => {
 
           <div className="flex flex-col gap-5 min-w-0">
             <div>
-              <p className="font-mono text-xs text-stone-500">{family.codes.length > 1 ? family.codes.join(', ') : `Family ${family.code}`}</p>
+              <p className="font-mono text-xs text-stone-500">{family.codes.length > 1 ? family.codes.join(', ') : /^\d+-\d+$/.test(family.code) ? `Family ${family.code}` : `Code ${family.code}`}</p>
               <h1 className="font-heading text-3xl md:text-4xl text-brand-charcoal leading-tight mt-2">{family.name}</h1>
               <div className="flex flex-wrap gap-2 mt-4">
                 <Link to={typePath(family.type)} className="text-[13px] px-3 py-1 rounded-full border border-stone-200 bg-white hover:border-stone-400">{typeLabel}</Link>

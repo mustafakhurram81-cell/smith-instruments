@@ -113,17 +113,13 @@ function sharedName(names) {
   return (out.length ? out.join(', ') : names[0].split(/,\s*/)[0]).trim();
 }
 
-// A code's family: NN-NNN in the surgical catalogue; SD-<catalogue page> (two digits at least) for Smith Dental;
-// the letter prefix (K9) for the few products outside the catalogues.
-const familyOf = sku => {
-  const dental = sku.match(/^SD-(\d+)/);
-  if (dental) return `SD-${String(Number(dental[1])).padStart(2, '0')}`;
-  // A letter-prefixed code outside the printed catalogues (K9-2300): its prefix, placed on a page in the ERP.
-  return /^\d{2}-\d{3}-/.test(sku) ? sku.slice(0, 6) : sku.split('-')[0];
-};
+// A code's family: NN-NNN in the surgical catalogue. Any other code is its own family and page: Smith Dental codes
+// (SD-<printed page>-<number>) number the products on a catalogue page, not sizes of one instrument, and the
+// letter-prefixed products outside the catalogues (K9-2300) are one product each.
+const familyOf = sku => (/^\d{2}-\d{3}-/.test(sku) ? sku.slice(0, 6) : sku);
 // Smith Dental codes link to the PDF page their printed page is on (dividers make the two differ).
 const DENTAL_PDF_PAGES = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'catalog', 'dental-pages.json'), 'utf8'));
-const cataloguePage = sku => CATALOGUE_PAGES[sku] ?? (sku.startsWith('SD-') ? DENTAL_PDF_PAGES[familyOf(sku).slice(3).replace(/^0/, '')] : null) ?? null;
+const cataloguePage = sku => CATALOGUE_PAGES[sku] ?? (sku.startsWith('SD-') ? DENTAL_PDF_PAGES[String(Number(sku.split('-')[1]))] : null) ?? null;
 
 const groups = new Map();
 const unplaced = new Map();

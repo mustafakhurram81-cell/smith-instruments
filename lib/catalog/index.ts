@@ -80,13 +80,10 @@ export function useCatalog(enabled = true) {
 
 // ── Helpers ──
 
-// A code's family: NN-NNN in the surgical catalogue; SD-<catalogue page> (two digits at least) for Smith Dental.
-export const familyCodeOf = (sku: string) => {
-  const dental = sku.match(/^SD-(\d+)/);
-  if (dental) return `SD-${String(Number(dental[1])).padStart(2, '0')}`;
-  // A letter-prefixed code outside the printed catalogues (K9-2300) belongs to its prefix (K9).
-  return sku.match(/^\d+-\d+/)?.[0] ?? sku.match(/^([A-Z][A-Z0-9]{1,3})-/)?.[1] ?? null;
-};
+// A code's family: NN-NNN in the surgical catalogue. A code with letters (SD-01-001 in Smith Dental, K9-2300) is a
+// product of its own, its own family.
+export const familyCodeOf = (sku: string) =>
+  sku.match(/^\d+-\d+/)?.[0] ?? (/^[A-Z][A-Z0-9]{1,3}-[0-9A-Z-]+$/.test(sku) ? sku : null);
 
 export const cm = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} cm`;
 
